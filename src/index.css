@@ -309,6 +309,52 @@ a {
   outline-offset: 3px;
 }
 
+.profile-stat-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+
+.profile-upload-list {
+  max-height: 180px;
+  overflow: auto;
+}
+
+.admin-user-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 0;
+  border-bottom: 1px solid var(--bn-border);
+  background: var(--bn-surface);
+  color: var(--bn-text);
+  text-align: left;
+}
+
+.admin-user-row:last-child {
+  border-bottom: 0;
+}
+
+.admin-user-row:hover,
+.admin-user-row.active {
+  background: color-mix(in srgb, var(--bn-brand) 8%, var(--bn-surface));
+}
+
+.admin-user-row small {
+  display: block;
+  color: var(--bn-muted);
+}
+
 .btn-danger {
   --bs-btn-bg: var(--bn-brand);
   --bs-btn-border-color: var(--bn-brand);
@@ -362,6 +408,37 @@ a {
   color: var(--bn-brand);
   background: color-mix(in srgb, var(--bn-brand) 10%, var(--bn-surface));
   border-color: color-mix(in srgb, var(--bn-brand) 28%, var(--bn-border));
+}
+
+.notification-button {
+  position: relative;
+}
+
+.notification-dot {
+  position: absolute;
+  top: 6px;
+  right: 7px;
+  width: 10px;
+  height: 10px;
+  background: var(--bn-brand);
+  border: 2px solid var(--bn-surface);
+  border-radius: 50%;
+}
+
+.notification-card {
+  width: 100%;
+  color: inherit;
+  text-align: left;
+}
+
+.notification-card:hover,
+.notification-card:focus-visible {
+  border-color: color-mix(in srgb, var(--bn-brand) 32%, var(--bn-border)) !important;
+  box-shadow: var(--bn-shadow);
+}
+
+.notification-card.unread {
+  border-left: 4px solid var(--bn-brand) !important;
 }
 
 .card,

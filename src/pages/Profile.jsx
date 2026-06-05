@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { FiCamera } from 'react-icons/fi'
+import { FiCamera, FiChevronDown, FiChevronUp } from 'react-icons/fi'
 import BookCard from '../components/book/BookCard'
 import EmptyState from '../components/common/EmptyState'
 import { api } from '../services/api'
@@ -8,6 +8,15 @@ import { useAuth } from '../hooks/useAuth'
 const Profile = () => {
   const { user, uploadProfileImage } = useAuth()
   const [savedBooks, setSavedBooks] = useState([])
+  const [savedBookCount, setSavedBookCount] = useState(0)
+  const [profileActivity, setProfileActivity] = useState({
+    uploads: [],
+    stats: {
+      uploads: 0,
+      booksRead: 0,
+    },
+  })
+  const [showUploads, setShowUploads] = useState(false)
   const [avatarStatus, setAvatarStatus] = useState('')
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false)
   const fileInputRef = useRef(null)
@@ -15,21 +24,35 @@ const Profile = () => {
   useEffect(() => {
     let isCurrent = true
 
-    const loadSavedBooks = async () => {
+    const loadProfileData = async () => {
       try {
-        const bookmarks = await api.listBookmarks()
+        const [bookmarks, activity] = await Promise.all([
+          api.listBookmarks(),
+          api.getProfileActivity(),
+        ])
 
         if (isCurrent) {
-          setSavedBooks(bookmarks.map((bookmark) => bookmark.book).filter(Boolean).slice(0, 3))
+          const visibleBooks = bookmarks.map((bookmark) => bookmark.book).filter(Boolean)
+          setSavedBookCount(visibleBooks.length)
+          setSavedBooks(visibleBooks.slice(0, 3))
+          setProfileActivity(activity)
         }
       } catch {
         if (isCurrent) {
           setSavedBooks([])
+          setSavedBookCount(0)
+          setProfileActivity({
+            uploads: [],
+            stats: {
+              uploads: 0,
+              booksRead: 0,
+            },
+          })
         }
       }
     }
 
-    loadSavedBooks()
+    loadProfileData()
 
     return () => {
       isCurrent = false
@@ -108,13 +131,42 @@ const Profile = () => {
         </div>
 
         <div className="row g-4 mb-5">
-          {[`${savedBooks.length} saved books`, 'Uploads to Database', 'Reading stats pending'].map((item) => (
-            <article className="col-12 col-md-4" key={item}>
-              <div className="bg-white border rounded-3 p-4 h-100">
-                <p className="h4 fw-bold mb-0">{item}</p>
-              </div>
-            </article>
-          ))}
+          <article className="col-12 col-md-4">
+            <div className="bg-white border rounded-3 p-4 h-100">
+              <p className="text-secondary mb-1">Saved books</p>
+              <p className="h4 fw-bold mb-0">{savedBookCount}</p>
+            </div>
+          </article>
+          <article className="col-12 col-md-4">
+            <div className="bg-white border rounded-3 p-4 h-100">
+              <button className="profile-stat-toggle" type="button" onClick={() => setShowUploads((value) => !value)} aria-expanded={showUploads}>
+                <span>
+                  <span className="text-secondary d-block mb-1">Personal Uploads</span>
+                  <span className="h4 fw-bold mb-0">{profileActivity.stats.uploads}</span>
+                </span>
+                {showUploads ? <FiChevronUp aria-hidden="true" /> : <FiChevronDown aria-hidden="true" />}
+              </button>
+              {showUploads ? (
+                <div className="profile-upload-list mt-3">
+                  {profileActivity.uploads.length > 0 ? (
+                    profileActivity.uploads.map((book) => (
+                      <p className="small text-secondary mb-2" key={book.id || book._id}>
+                        "{book.title}" by {book.author}
+                      </p>
+                    ))
+                  ) : (
+                    <p className="small text-secondary mb-0">No personal uploads yet.</p>
+                  )}
+                </div>
+              ) : null}
+            </div>
+          </article>
+          <article className="col-12 col-md-4">
+            <div className="bg-white border rounded-3 p-4 h-100">
+              <p className="text-secondary mb-1">Books read</p>
+              <p className="h4 fw-bold mb-0">{profileActivity.stats.booksRead}</p>
+            </div>
+          </article>
         </div>
 
         <section>

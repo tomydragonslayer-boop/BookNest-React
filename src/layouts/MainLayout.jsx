@@ -1,8 +1,9 @@
-import React from 'react'
-import { NavLink, Outlet } from 'react-router-dom'
+import React, { useEffect, useState } from 'react'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { FiBell, FiBookOpen, FiShield, FiUpload, FiUser } from 'react-icons/fi'
 import ThemeToggle from '../components/common/ThemeToggle'
 import { useAuth } from '../hooks/useAuth'
+import { api } from '../services/api'
 
 const navItems = [
   { to: '/', label: 'Home' },
@@ -13,7 +14,47 @@ const navItems = [
 
 const MainLayout = () => {
   const { user, isAuthenticated, logout } = useAuth()
-  const isAdmin = user?.role === 'admin'
+  const location = useLocation()
+  const isAdmin = ['admin', 'superadmin'].includes(user?.role)
+  const [unreadNotificationCount, setUnreadNotificationCount] = useState(0)
+  const visibleUnreadNotificationCount = location.pathname === '/notifications' ? 0 : unreadNotificationCount
+
+  useEffect(() => {
+    let isCurrent = true
+
+    const loadUnreadNotifications = async () => {
+      if (!isAuthenticated) {
+        setUnreadNotificationCount(0)
+        return
+      }
+
+      try {
+        const notifications = await api.listNotifications()
+
+        if (isCurrent) {
+          setUnreadNotificationCount(notifications.filter((notification) => !notification.isRead).length)
+        }
+      } catch {
+        if (isCurrent) {
+          setUnreadNotificationCount(0)
+        }
+      }
+    }
+
+    loadUnreadNotifications()
+    const handleNotificationsRead = () => setUnreadNotificationCount(0)
+
+    window.addEventListener('focus', loadUnreadNotifications)
+    window.addEventListener('booknest:notifications-read', handleNotificationsRead)
+    const intervalId = window.setInterval(loadUnreadNotifications, 60000)
+
+    return () => {
+      isCurrent = false
+      window.removeEventListener('focus', loadUnreadNotifications)
+      window.removeEventListener('booknest:notifications-read', handleNotificationsRead)
+      window.clearInterval(intervalId)
+    }
+  }, [isAuthenticated])
 
   return (
     <div className="app-shell">
@@ -53,10 +94,15 @@ const MainLayout = () => {
               ) : null}
             </ul>
             <div className="d-flex align-items-center gap-2">
-              {isAdmin ? <span className="badge text-bg-light border">Admin</span> : null}
+              {isAdmin ? <span className="badge text-bg-light border">{user?.role === 'superadmin' ? 'Superadmin' : 'Admin'}</span> : null}
               <ThemeToggle />
-              <NavLink className="btn btn-icon-soft rounded-circle" to="/notifications" aria-label="Notifications">
+              <NavLink className="btn btn-icon-soft rounded-circle notification-button" to="/notifications" aria-label={visibleUnreadNotificationCount ? `${visibleUnreadNotificationCount} unread notifications` : 'Notifications'}>
                 <FiBell aria-hidden="true" />
+                {visibleUnreadNotificationCount > 0 ? (
+                  <span className="notification-dot">
+                    <span className="visually-hidden">{visibleUnreadNotificationCount} unread notifications</span>
+                  </span>
+                ) : null}
               </NavLink>
               <NavLink className="btn btn-outline-secondary rounded-circle" to="/profile" aria-label="Profile">
                 <FiUser aria-hidden="true" />

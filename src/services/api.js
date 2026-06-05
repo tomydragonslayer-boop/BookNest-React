@@ -321,12 +321,57 @@ export const api = {
     return payload.data || []
   },
 
+  async markNotificationAsRead(notificationId) {
+    const payload = await request(`/notifications/${notificationId}/read`, {
+      method: 'PATCH',
+    })
+
+    return payload.data
+  },
+
+  async markAllNotificationsAsRead() {
+    const payload = await request('/notifications/read-all', {
+      method: 'PATCH',
+    })
+
+    return payload.data
+  },
+
   async listAdminUsers() {
     const payload = await request('/admin/users', {
       query: { limit: 100 },
     })
 
-    return payload.data || []
+    return (payload.data || []).map(normalizeUser)
+  },
+
+  async getAdminUserActivity(userId) {
+    const payload = await request(`/admin/users/${userId}/activity`)
+    return payload.data
+  },
+
+  async updateAdminUserStatus(userId, isActive) {
+    const payload = await request(`/admin/users/${userId}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ isActive }),
+    })
+
+    return normalizeUser(payload.data)
+  },
+
+  async updateAdminUserRole(userId, role) {
+    const payload = await request(`/admin/users/${userId}/role`, {
+      method: 'PATCH',
+      body: JSON.stringify({ role }),
+    })
+
+    return normalizeUser(payload.data)
+  },
+
+  async deleteAdminUser(userId) {
+    await request(`/admin/users/${userId}`, {
+      method: 'DELETE',
+    })
   },
 
   async listAdminBooks() {
@@ -334,12 +379,45 @@ export const api = {
       query: { limit: 100 },
     })
 
-    return payload.data || []
+    return (payload.data || []).map(normalizeBook)
+  },
+
+  async updateAdminBookStatus(bookId, isPublished) {
+    const payload = await request(`/admin/books/${bookId}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ isPublished }),
+    })
+
+    return normalizeBook(payload.data)
+  },
+
+  async deleteAdminBook(bookId) {
+    await request(`/admin/books/${bookId}`, {
+      method: 'DELETE',
+    })
+  },
+
+  async deleteAdminReview(reviewId) {
+    await request(`/admin/reviews/${reviewId}`, {
+      method: 'DELETE',
+    })
   },
 
   async getAdminActivity() {
     const payload = await request('/admin/activity')
     return payload.data
+  },
+
+  async getProfileActivity() {
+    const payload = await request('/users/profile/activity')
+
+    return {
+      uploads: (payload.data?.uploads || []).map(normalizeBook),
+      stats: payload.data?.stats || {
+        uploads: 0,
+        booksRead: 0,
+      },
+    }
   },
 
   async getReaderBook(bookId) {

@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import EmptyState from '../components/common/EmptyState'
 import LoadingSpinner from '../components/common/LoadingSpinner'
 import { api } from '../services/api'
 
 const Notifications = () => {
+  const navigate = useNavigate()
   const [notifications, setNotifications] = useState([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState('')
@@ -17,6 +19,15 @@ const Notifications = () => {
 
         if (isCurrent) {
           setNotifications(result)
+        }
+
+        if (result.some((item) => !item.isRead)) {
+          await api.markAllNotificationsAsRead()
+          window.dispatchEvent(new Event('booknest:notifications-read'))
+
+          if (isCurrent) {
+            setNotifications(result.map((item) => ({ ...item, isRead: true })))
+          }
         }
       } catch (requestError) {
         if (isCurrent) {
@@ -36,6 +47,22 @@ const Notifications = () => {
     }
   }, [])
 
+  const handleNotificationClick = async (notification) => {
+    const id = notification._id || notification.id
+
+    if (!notification.isRead && id) {
+      try {
+        await api.markNotificationAsRead(id)
+      } catch {
+        // The notification can still navigate if marking it read fails.
+      }
+    }
+
+    if (notification.actionPath) {
+      navigate(notification.actionPath)
+    }
+  }
+
   return (
     <main className="bg-light">
       <section className="container py-5">
@@ -49,9 +76,15 @@ const Notifications = () => {
         ) : (
           <div className="d-flex flex-column gap-3">
             {notifications.map((item) => (
-              <article className="bg-white border rounded-3 p-3" key={item._id || item.id}>
-                <p className="mb-0">{item.message || item.title}</p>
-              </article>
+              <button
+                className={`notification-card bg-white border rounded-3 p-3 ${item.isRead ? '' : 'unread'}`}
+                key={item._id || item.id}
+                type="button"
+                onClick={() => handleNotificationClick(item)}
+              >
+                <p className="mb-1">{item.message || item.title}</p>
+                {item.relatedBook?.title ? <p className="text-secondary small mb-0">{item.relatedBook.title}</p> : null}
+              </button>
             ))}
           </div>
         )}

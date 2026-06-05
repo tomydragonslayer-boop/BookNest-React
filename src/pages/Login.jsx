@@ -47,9 +47,9 @@ const Login = () => {
                     <button className="btn btn-danger rounded-pill mt-2" disabled={isSubmitting} type="submit">
                       {isSubmitting ? 'Logging in...' : 'Login'}
                     </button>
-                    <button className="btn btn-outline-secondary rounded-pill" disabled type="button">
+                    {/* <button className="btn btn-outline-secondary rounded-pill" disabled type="button">
                       Continue with Google
-                    </button>
+                    </button> */}
                   </Form>
                 )}
               </Formik>
